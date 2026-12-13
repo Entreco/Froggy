@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "contentId": "winter-demo",
+  "revision": "4",
+  "title": "Een winterse verrassing",
+  "poemUrl": "./poem.txt",
+  "finaleVideoUrl": "./videos/finale.mp4",
+  "backgrounds": {
+    "stages": [
+      "./images/01%20-%20Transformation%201.png",
+      "./images/02%20-%20Transformation%202.png",
+      "./images/03%20-%20Transformation%203.png",
+      "./images/04%20-%20Transformation%204.png",
+      "./images/05%20-%20Transformation%205.png",
+      "./images/06%20-%20Transformation%206.png",
+      "./images/07%20-%20Transformation%207.png",
+      "./images/08%20-%20Transformation%208.png"
+    ]
+  },
+  "questions": [
+    {
+      "id": "kerst",
+      "text": "In welke maand vieren we Kerst?",
+      "answers": [
+        { "id": "a", "text": "December" },
+        { "id": "b", "text": "Juni" },
+        { "id": "c", "text": "September" }
+      ],
+      "correctAnswerId": "a",
+      "explanation": "Kerst vieren we op 25 en 26 december."
+    },
+    {
+      "id": "sint",
+      "text": "Wat zetten we klaar voor Sinterklaas?",
+      "answers": [
+        { "id": "a", "text": "Een strandstoel" },
+        { "id": "b", "text": "Onze schoen" },
+        { "id": "c", "text": "Een zwembad" }
+      ],
+      "correctAnswerId": "b",
+      "explanation": "Een schoen, soms met een wortel voor het paard."
+    },
+    {
+      "id": "kikker",
+      "text": "Welk geluid maakt een kikker?",
+      "answers": [
+        { "id": "a", "text": "Miauw" },
+        { "id": "b", "text": "Boe" },
+        { "id": "c", "text": "Kwaak" }
+      ],
+      "correctAnswerId": "c",
+      "explanation": "Kwaak! Hopelijk blijft het bij dit antwoord."
+    },
+    {
+      "id": "rendier",
+      "text": "Welk dier trekt de slee van de Kerstman?",
+      "answers": [
+        { "id": "a", "text": "Een rendier" },
+        { "id": "b", "text": "Een olifant" },
+        { "id": "c", "text": "Een dolfijn" }
+      ],
+      "correctAnswerId": "a",
+      "explanation": "Rendieren trekken de slee van de Kerstman."
+    },
+    {
+      "id": "pakjesavond",
+      "text": "Op welke datum vieren we pakjesavond?",
+      "answers": [
+        { "id": "a", "text": "1 januari" },
+        { "id": "b", "text": "5 december" },
+        { "id": "c", "text": "25 december" }
+      ],
+      "correctAnswerId": "b",
+      "explanation": "In Nederland vieren we pakjesavond op 5 december."
+    },
+    {
+      "id": "kerstboom",
+      "text": "Wat hangt er vaak in een kerstboom?",
+      "answers": [
+        { "id": "a", "text": "Zwemvliezen" },
+        { "id": "b", "text": "Wortels" },
+        { "id": "c", "text": "Kerstballen" }
+      ],
+      "correctAnswerId": "c",
+      "explanation": "Kerstballen, lichtjes en slingers versieren de boom."
+    },
+    {
+      "id": "winter",
+      "text": "Wat kan er in de winter uit de lucht vallen?",
+      "answers": [
+        { "id": "a", "text": "Sneeuw" },
+        { "id": "b", "text": "Confetti van de maan" },
+        { "id": "c", "text": "Kerstballen" }
+      ],
+      "correctAnswerId": "a",
+      "explanation": "Als het koud genoeg is, kan neerslag als sneeuw vallen."
+    },
+    {
+      "id": "kikkervisje",
+      "text": "Hoe heet een jonge kikker voordat hij pootjes krijgt?",
+      "answers": [
+        { "id": "a", "text": "Een kuiken" },
+        { "id": "b", "text": "Een kikkervisje" },
+        { "id": "c", "text": "Een welp" }
+      ],
+      "correctAnswerId": "b",
+      "explanation": "Een kikkervisje groeit langzaam uit tot een kikker."
+    }
+  ]
+}

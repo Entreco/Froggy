@@ -1,0 +1,15 @@
+product: android/app
+
+dependencies:
+  - //shared
+  - $libs.androidx.activity.compose
+  - $compose.preview
+  - $compose.uiTooling
+
+settings:
+  compose: enabled
+  android:
+    namespace: nl.entreco.xmas
+    applicationId: nl.entreco.xmas
+    versionCode: 1
+    versionName: "0.1.0"

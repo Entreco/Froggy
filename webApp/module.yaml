@@ -1,0 +1,6 @@
+product: js/app
+
+dependencies:
+  - //core
+  - org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0
+  - org.jetbrains.kotlin:kotlin-dom-api-compat:2.4.20

@@ -1,0 +1,7 @@
+modules:
+  - androidApp
+  - core
+  - desktopApp
+  - iosApp
+  - shared
+  - webApp

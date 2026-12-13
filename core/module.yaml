@@ -1,0 +1,27 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm, js, iosArm64, iosSimulatorArm64]
+
+dependencies:
+  - $kotlin.serialization.json: exported
+  - org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0
+  - io.ktor:ktor-client-core:3.3.3: exported
+
+dependencies@jvm:
+  - io.ktor:ktor-client-cio:3.3.3
+
+dependencies@android:
+  - io.ktor:ktor-client-cio:3.3.3
+
+dependencies@ios:
+  - io.ktor:ktor-client-darwin:3.3.3
+
+dependencies@js:
+  - io.ktor:ktor-client-js:3.3.3
+
+test-dependencies@jvm:
+  - io.ktor:ktor-client-mock:3.3.3
+
+settings:
+  kotlin:
+    serialization: enabled
