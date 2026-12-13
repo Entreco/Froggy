@@ -92,9 +92,11 @@ class QuizTest {
         val snapshot = Snapshot("https://example.org/quiz/manifest.json", content, "Gedicht", emptyList())
         val saved = SavedSession(snapshot.url, content.contentId, content.revision, QuizState().start())
         assertEquals(Phase.QUESTION, saved.restore(snapshot).phase)
-        assertFailsWith<IllegalArgumentException> { saved.copy(revision = "2").restore(snapshot) }
-        assertFailsWith<IllegalArgumentException> { QuizState(phase = Phase.RESULTS).validated(content) }
-        assertFailsWith<IllegalArgumentException> { QuizState(phase = Phase.QUESTION, answerIds = listOf("unknown")).validated(content) }
+        assertEquals(FailureReason.SESSION_MISMATCH, assertFailsWith<ContentException> { saved.copy(revision = "2").restore(snapshot) }.reason)
+        assertEquals(FailureReason.INVALID_PHASE, assertFailsWith<ContentException> { QuizState(phase = Phase.RESULTS).validated(content) }.reason)
+        assertEquals(FailureReason.INVALID_SAVED_ANSWERS, assertFailsWith<ContentException> { QuizState(phase = Phase.QUESTION, answerIds = listOf("unknown")).validated(content) }.reason)
+        assertEquals(FailureReason.UNKNOWN_ANSWER, assertFailsWith<ContentException> { QuizState().start().answer(content, "unknown") }.reason)
+        assertEquals(QuizState(), QuizState().answer(content, "unknown"))
     }
 
     @Test

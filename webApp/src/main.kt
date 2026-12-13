@@ -35,16 +35,60 @@ private fun button(text: String, enabled: Boolean = true, action: () -> Unit): H
 private fun imageUrl(encoded: String): String =
     "data:image/${if (Base64.decode(encoded)[0] == 137.toByte()) "png" else "jpeg"};base64,$encoded"
 
+private fun failureMessage(error: Throwable): String {
+    val failure = error.toContentFailure()
+    return when (failure.reason) {
+        FailureReason.UNKNOWN -> "Er is iets misgegaan. Probeer het opnieuw."
+        FailureReason.INVALID_URL -> "Ongeldige URL."
+        FailureReason.HTTPS_REQUIRED -> "Gebruik een volledige HTTPS-URL."
+        FailureReason.URL_CREDENTIALS -> "Gebruik geen inloggegevens in een URL."
+        FailureReason.EMPTY_CONTENT_URL -> "Een inhouds-URL is leeg."
+        FailureReason.UNSUPPORTED_VERSION -> "Deze inhoudsversie wordt niet ondersteund."
+        FailureReason.MISSING_CONTENT_IDENTITY -> "Inhoud-ID en revisie zijn verplicht."
+        FailureReason.MISSING_TITLE -> "De titel ontbreekt."
+        FailureReason.QUESTION_COUNT -> "Gebruik 1 tot 100 vragen."
+        FailureReason.DUPLICATE_QUESTION_ID -> "Vraag-ID's moeten uniek zijn."
+        FailureReason.INVALID_QUESTION -> "Een vraag mist een ID of tekst."
+        FailureReason.ANSWER_COUNT -> "Elke vraag heeft 2 tot 8 antwoorden nodig."
+        FailureReason.INVALID_ANSWER -> "Een antwoord is leeg."
+        FailureReason.DUPLICATE_ANSWER_ID -> "Antwoord-ID's moeten uniek zijn."
+        FailureReason.INVALID_CORRECT_ANSWER -> "Een vraag mist een geldig juist antwoord."
+        FailureReason.BACKGROUND_COUNT -> "Gebruik 2 tot 12 achtergrondbeelden."
+        FailureReason.EMPTY_POEM -> "Het gedicht is leeg."
+        FailureReason.INVALID_POEM -> "Het gedicht is leeg of te groot."
+        FailureReason.MISSING_IMAGES -> "Achtergrondbeelden ontbreken."
+        FailureReason.IMAGE_TOO_LARGE -> "Een achtergrondbeeld is te groot."
+        FailureReason.INVALID_IMAGE -> "Een achtergrondbeeld is ongeldig of te groot. Gebruik PNG/JPEG, maximaal 8192 pixels per zijde en 32 megapixels."
+        FailureReason.IMAGE_DIMENSIONS -> "Een achtergrondbeeld heeft ongeldige afmetingen."
+        FailureReason.TOTAL_IMAGE_SIZE -> "De achtergrondbeelden zijn samen groter dan 24 MiB."
+        FailureReason.TOTAL_IMAGE_PIXELS -> "Achtergrondbeelden bevatten samen meer dan 32 megapixels. Gebruik kleinere beelden."
+        FailureReason.INVALID_VIDEO -> "De finalefilm is geen geldig MP4-bestand of is groter dan 96 MiB."
+        FailureReason.VIDEO_TOO_LARGE -> "De finalefilm is te groot (maximaal 96 MiB)."
+        FailureReason.VIDEO_MISMATCH -> "De vooraf geladen finalefilm ontbreekt of hoort niet bij deze inhoud."
+        FailureReason.SESSION_MISMATCH -> "De opgeslagen sessie hoort bij een andere inhoudsrevisie."
+        FailureReason.INVALID_PROGRESS -> "Ongeldige opgeslagen voortgang."
+        FailureReason.INVALID_SAVED_ANSWERS -> "De opgeslagen antwoorden passen niet bij deze inhoud."
+        FailureReason.INVALID_PHASE -> "De opgeslagen fase past niet bij deze voortgang."
+        FailureReason.UNKNOWN_ANSWER -> "Onbekend antwoord."
+        FailureReason.HTTP_ERROR -> "Download mislukt: HTTP ${failure.arguments.firstOrNull().orEmpty()}."
+        FailureReason.CONTENT_TOO_LARGE -> "Een inhoudsbestand overschrijdt de toegestane grootte."
+        FailureReason.VIDEO_PLAYBACK -> "Finalefilm afspelen mislukt. Gebruik H.264/AAC in MP4."
+        FailureReason.VIDEO_PREPARATION -> "De finalefilm kan niet worden voorbereid. Gebruik MP4 met H.264/AAC."
+        FailureReason.MOVIE_STORAGE -> "Filmopslag mislukt."
+        FailureReason.MISSING_SESSION -> "Er is geen opgeslagen sessie."
+    }
+}
+
 private suspend fun checkImage(source: String): Pair<Int, Int> = suspendCoroutine { continuation ->
     val image = document.createElement("img") as HTMLImageElement
     image.onload = {
         if (image.naturalWidth in 1..8192 && image.naturalHeight in 1..8192 &&
             image.naturalWidth.toDouble() * image.naturalHeight <= 32_000_000) continuation.resume(image.naturalWidth to image.naturalHeight)
-        else continuation.resumeWithException(ContentException("Een achtergrondbeeld heeft te grote afmetingen."))
+        else continuation.resumeWithException(ContentException(FailureReason.IMAGE_DIMENSIONS))
         null
     }
     image.onerror = { _, _, _, _, _ ->
-        continuation.resumeWithException(ContentException("Een achtergrondbeeld kan niet worden geopend."))
+        continuation.resumeWithException(ContentException(FailureReason.INVALID_IMAGE))
     }
     image.src = source
 }
@@ -144,14 +188,14 @@ private class BrowserApp {
             cached = result.getOrNull()
             val sessionResult = contentAttempt { store.readSession()?.let { ContentJson.decodeFromString<SavedSession>(it) } }
             saved = sessionResult.getOrNull()
-            error = (result.exceptionOrNull() ?: sessionResult.exceptionOrNull())?.let { "Browseropslag lezen mislukt: ${it.message}" }
+            error = (result.exceptionOrNull() ?: sessionResult.exceptionOrNull())?.let { "Browseropslag lezen mislukt: ${failureMessage(it)}" }
             url = cached?.url?.takeUnless { it.contains("example.invalid") }.orEmpty()
             val query = window.location.search.removePrefix("?").split("&").firstOrNull { it.startsWith("content=") }
             if (query != null) {
                 val raw = query.substringAfter("=")
                 val decoded = contentAttempt { decodeQuery(raw) }
                 decoded.getOrNull()?.let { url = it }
-                decoded.exceptionOrNull()?.let { error = "Ongeldige inhoudsparameter: ${it.message}" }
+                decoded.exceptionOrNull()?.let { error = "Ongeldige inhoudsparameter: ${failureMessage(it)}" }
             }
             busy = false
             render()
@@ -187,7 +231,7 @@ private class BrowserApp {
                         null
                     }
                     movie.onerror = { _, _, _, _, _ ->
-                        if (continuation.isActive) continuation.resumeWithException(ContentException("De finalefilm kan niet worden voorbereid. Gebruik MP4 met H.264/AAC."))
+                        if (continuation.isActive) continuation.resumeWithException(ContentException(FailureReason.VIDEO_PREPARATION))
                     }
                     movie.src = objectUrl
                     movie.load()
@@ -214,7 +258,7 @@ private class BrowserApp {
         scope.launch {
             val result = contentAttempt { promise.await() }
             if (result.isFailure) {
-                movieError = "Afspelen starten lukt niet. Druk op Afspelen om de film met geluid te starten. ${result.exceptionOrNull()?.message.orEmpty()}"
+                movieError = "Afspelen starten lukt niet. Druk op Afspelen om de film met geluid te starten."
                 render()
             }
         }
@@ -327,7 +371,7 @@ private class BrowserApp {
         urls.forEach { checkImage(it) }
         preloadMovie(value)
         val cacheResult = contentAttempt { store.writeSnapshot(ContentJson.encodeToString(value)) }
-        notice = cacheResult.exceptionOrNull()?.let { "Offline opslaan mislukt: ${it.message}" } ?: message
+        notice = cacheResult.exceptionOrNull()?.let { "Offline opslaan mislukt: ${failureMessage(it)}" } ?: message
         snapshot = value
         cached = value
         imageUrls = urls
@@ -342,7 +386,7 @@ private class BrowserApp {
         scope.launch {
             val result = contentAttempt { store.writeSession(ContentJson.encodeToString(session)) }
             if (result.isFailure) {
-                notice = "Voortgang opslaan mislukt: ${result.exceptionOrNull()?.message}"
+                notice = "Voortgang opslaan mislukt: ${failureMessage(result.exceptionOrNull()!!)}"
                 render()
             } else saved = session
         }
@@ -374,7 +418,7 @@ private class BrowserApp {
                 } else repository.load(url.trim())
                 open(value)
             }
-            error = result.exceptionOrNull()?.let { "Inhoud laden mislukt: ${it.message}" }
+            error = result.exceptionOrNull()?.let { "Inhoud laden mislukt: ${failureMessage(it)}" }
             busy = false
             render()
         }
@@ -388,10 +432,10 @@ private class BrowserApp {
         render()
         scope.launch {
             val result = contentAttempt {
-                val restored = if (resume) (saved ?: throw ContentException("Er is geen opgeslagen sessie.")).restore(value) else QuizState()
+                val restored = if (resume) (saved ?: throw ContentException(FailureReason.MISSING_SESSION)).restore(value) else QuizState()
                 open(value, restored, "Offline inhoud, revisie ${value.content.revision}.")
             }
-            error = result.exceptionOrNull()?.message
+            error = result.exceptionOrNull()?.let(::failureMessage)
             busy = false
             render()
         }
@@ -451,7 +495,7 @@ private class BrowserApp {
             return
         }
         val header = node("header", css = "header")
-        if (current == null) header.appendChild(node("h1", "Sinterklaas & Kerst"))
+        if (current == null) header.appendChild(node("h1", "Froggy"))
         if (!imageOnly && document.documentElement?.asDynamic()?.requestFullscreen != null) header.appendChild(button("Volledig scherm") { fullscreen() })
         if (current != null) header.appendChild(button(if (imageOnly) "Toon quiz" else "Alleen beeld") {
             imageOnly = !imageOnly
@@ -585,7 +629,7 @@ private class BrowserApp {
                 val promise = document.documentElement?.asDynamic()?.requestFullscreen()
                 if (promise != null) (promise as kotlin.js.Promise<Unit>).awaitFullscreen()
             }
-            if (result.isFailure) { error = "Volledig scherm is niet beschikbaar: ${result.exceptionOrNull()?.message}"; render() }
+            if (result.isFailure) { error = "Volledig scherm is niet beschikbaar."; render() }
         }
     }
 }
@@ -610,8 +654,8 @@ private suspend fun io.ktor.client.HttpClient.getSample(url: String, limit: Int)
     val response = get(url) {
         if (limit == VIDEO_LIMIT) timeout { requestTimeoutMillis = 180_000 }
     }
-    if (response.status.value != 200) throw ContentException("Voorbeeld downloaden mislukt: HTTP ${response.status.value}.")
-    return response.bodyAsBytes().also { if (it.size > limit) throw ContentException("Een voorbeeldbestand is te groot.") }
+    if (response.status.value != 200) throw ContentException(FailureReason.HTTP_ERROR, response.status.value.toString())
+    return response.bodyAsBytes().also { if (it.size > limit) throw ContentException(FailureReason.CONTENT_TOO_LARGE) }
 }
 
 fun main() = BrowserApp().start()

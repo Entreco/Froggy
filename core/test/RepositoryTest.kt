@@ -30,8 +30,8 @@ class RepositoryTest {
 
     @Test
     fun `empty poems and unsupported image data are errors`() = runBlocking<Unit> {
-        assertFailsWith<ContentException> { repository(poem = " ").load("https://example.org/manifest.json") }
-        assertFailsWith<ContentException> { repository(picture = "not an image".encodeToByteArray()).load("https://example.org/manifest.json") }
+        assertEquals(FailureReason.EMPTY_POEM, assertFailsWith<ContentException> { repository(poem = " ").load("https://example.org/manifest.json") }.reason)
+        assertEquals(FailureReason.INVALID_IMAGE, assertFailsWith<ContentException> { repository(picture = "not an image".encodeToByteArray()).load("https://example.org/manifest.json") }.reason)
     }
 
     @Test
@@ -45,9 +45,16 @@ class RepositoryTest {
 
     @Test
     fun `download errors remain explicit and cancellation is not swallowed`() = runBlocking<Unit> {
-        val failure = ContentRepository { _, _ -> throw ContentException("HTTP 404") }
-        assertEquals("HTTP 404", contentAttempt { failure.load("https://example.org/manifest.json") }.exceptionOrNull()?.message)
+        val failure = ContentRepository { _, _ -> throw ContentException(FailureReason.HTTP_ERROR, "404") }
+        val error = contentAttempt { failure.load("https://example.org/manifest.json") }.exceptionOrNull() as ContentException
+        assertEquals(FailureReason.HTTP_ERROR, error.reason)
+        assertEquals(listOf("404"), error.arguments)
         assertFailsWith<CancellationException> { contentAttempt<Unit> { throw CancellationException("cancel") } }
+        val cause = IllegalStateException("diagnostic")
+        val wrapped = cause.toContentFailure()
+        assertEquals(FailureReason.UNKNOWN, wrapped.reason)
+        assertSame(cause, wrapped.cause)
+        assertSame(wrapped, wrapped.toContentFailure())
     }
 
     @Test
@@ -55,6 +62,11 @@ class RepositoryTest {
         val valid = manifest.validated("https://example.org/manifest.json")
         assertFailsWith<IllegalArgumentException> { Snapshot("https://example.org/manifest.json", valid, "Gedicht", emptyList()).validated() }
         assertFailsWith<IllegalArgumentException> { Snapshot("https://example.org/manifest.json", valid, "a".repeat(POEM_LIMIT + 1), listOf(Base64.encode(image), Base64.encode(image))).validated() }
+        val error = assertFailsWith<ContentException> {
+            Snapshot("https://example.org/manifest.json", valid, "Gedicht", listOf("!!", Base64.encode(image))).validated()
+        }
+        assertEquals(FailureReason.INVALID_IMAGE, error.reason)
+        assertNotNull(error.cause)
     }
 
     @Test
@@ -68,8 +80,8 @@ class RepositoryTest {
         assertTrue(isSupportedImage(large))
         val content = manifest.validated("https://example.org/manifest.json")
         val snapshot = Snapshot("https://example.org/manifest.json", content, "Gedicht", listOf(Base64.encode(large), Base64.encode(large)))
-        val error = assertFailsWith<IllegalArgumentException> { snapshot.validated() }
-        assertTrue(error.message.orEmpty().contains("32 megapixels"))
+        val error = assertFailsWith<ContentException> { snapshot.validated() }
+        assertEquals(FailureReason.TOTAL_IMAGE_PIXELS, error.reason)
     }
 
     @Test

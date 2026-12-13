@@ -1,4 +1,4 @@
-# Sinterklaas & Kerst
+# Froggy
 
 A full-screen poem and family quiz for Android TV / Google TV, Android tablets,
 desktop, and the web (including iPad browsers).
@@ -170,6 +170,35 @@ release scope.
 | `desktopApp` | Desktop window, fullscreen, build-host native graphics runtime |
 | `webApp` | Kotlin/JS browser UI, browser persistence, static build, browser acceptance tests |
 | `content` | Editable demo manifest, poem, and original image stages |
+
+### Shared app architecture
+
+`App` is the Compose entry point and lifecycle/composition root, not a screen or
+business-logic container. Typed Navigation 3 destinations render `SetupScreen`,
+`QuizScreen` (`Background` + `QuizPanel`), and `FinaleScreen`. Poem, questions,
+feedback, and results are phases within `QuizPanel`. Shared glass, action, dialog,
+and remote-focus components live under `shared/src/ui/`.
+
+`AppViewModel` exposes immutable `StateFlow<AppUiState>` and named events.
+`ContentLoader` prepares a complete experience, `SessionRepository` owns ordered
+snapshot/session persistence, and `FinaleController` owns the prepared player,
+playback intent, lifecycle suspension, and release. Constructors accept the
+external dependencies used by fake-based tests. Existing pure `core/QuizState`
+rules remain the only quiz engine; the web UI reuses core without depending on
+the native ViewModel.
+
+The ViewModel survives Android configuration changes. A single `rememberSaveable`
+adapter stores only small serialized restoration inputs for process recreation;
+images and players are reconstructed from the matching cached revision. They
+are never saved in an Android Bundle. Desktop uses a composition-owned
+ViewModelStore when no host owner exists.
+
+Dutch interface text is in `shared/composeResources/values/strings.xml` and
+`errors.xml`, using generated Compose resource accessors and formatted messages.
+Core/platform failures carry typed reasons and parameters, not translated text;
+presentation maps them to resources. Authored poem/question/answer text remains
+in the content files. New translations can be added in locale-qualified resource
+directories. The separate web renderer retains its own Dutch text adapter.
 
 The bundled native sample is copied from `content` into
 `shared/composeResources/files/sample`. To update that bundled demo, copy the

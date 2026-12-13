@@ -36,25 +36,19 @@ data class QuizContent(
     val finaleVideoUrl: String? = null,
 )
 
-class ContentException(message: String) : Exception(message)
-
-private fun checkContent(condition: Boolean, message: String) {
-    if (!condition) throw ContentException(message)
-}
-
 fun validateUrl(value: String): String {
     val url = try {
         Url(value)
     } catch (error: IllegalArgumentException) {
-        throw ContentException("Ongeldige URL: ${error.message}")
+        throw ContentException(FailureReason.INVALID_URL, cause = error)
     }
-    checkContent(url.protocol.name == "https" && url.host.isNotBlank(), "Gebruik een volledige HTTPS-URL.")
-    checkContent(url.user == null && url.password == null, "Gebruik geen inloggegevens in een URL.")
+    checkContent(url.protocol.name == "https" && url.host.isNotBlank(), FailureReason.HTTPS_REQUIRED)
+    checkContent(url.user == null && url.password == null, FailureReason.URL_CREDENTIALS)
     return url.toString()
 }
 
 fun resolveUrl(base: String, reference: String): String {
-    checkContent(reference.isNotBlank(), "Een inhouds-URL is leeg.")
+    checkContent(reference.isNotBlank(), FailureReason.EMPTY_CONTENT_URL)
     val builder = URLBuilder(validateUrl(base)).takeFrom(reference)
     val segments = builder.encodedPath.split("/")
     val normalized = mutableListOf<String>()
@@ -73,19 +67,19 @@ fun resolveUrl(base: String, reference: String): String {
 }
 
 fun QuizContent.validated(baseUrl: String): QuizContent {
-    checkContent(schemaVersion == 1, "Deze inhoudsversie wordt niet ondersteund.")
-    checkContent(contentId.isNotBlank() && revision.isNotBlank(), "Inhoud-ID en revisie zijn verplicht.")
-    checkContent(title.isNotBlank(), "De titel ontbreekt.")
-    checkContent(questions.isNotEmpty() && questions.size <= 100, "Gebruik 1 tot 100 vragen.")
-    checkContent(questions.map { it.id }.distinct().size == questions.size, "Vraag-ID's moeten uniek zijn.")
+    checkContent(schemaVersion == 1, FailureReason.UNSUPPORTED_VERSION)
+    checkContent(contentId.isNotBlank() && revision.isNotBlank(), FailureReason.MISSING_CONTENT_IDENTITY)
+    checkContent(title.isNotBlank(), FailureReason.MISSING_TITLE)
+    checkContent(questions.isNotEmpty() && questions.size <= 100, FailureReason.QUESTION_COUNT)
+    checkContent(questions.map { it.id }.distinct().size == questions.size, FailureReason.DUPLICATE_QUESTION_ID)
     questions.forEach { question ->
-        checkContent(question.id.isNotBlank() && question.text.isNotBlank(), "Een vraag mist een ID of tekst.")
-        checkContent(question.answers.size in 2..8, "Elke vraag heeft 2 tot 8 antwoorden nodig.")
-        checkContent(question.answers.all { it.id.isNotBlank() && it.text.isNotBlank() }, "Een antwoord is leeg.")
-        checkContent(question.answers.map { it.id }.distinct().size == question.answers.size, "Antwoord-ID's moeten uniek zijn.")
-        checkContent(question.answers.count { it.id == question.correctAnswerId } == 1, "Een vraag mist een geldig juist antwoord.")
+        checkContent(question.id.isNotBlank() && question.text.isNotBlank(), FailureReason.INVALID_QUESTION)
+        checkContent(question.answers.size in 2..8, FailureReason.ANSWER_COUNT)
+        checkContent(question.answers.all { it.id.isNotBlank() && it.text.isNotBlank() }, FailureReason.INVALID_ANSWER)
+        checkContent(question.answers.map { it.id }.distinct().size == question.answers.size, FailureReason.DUPLICATE_ANSWER_ID)
+        checkContent(question.answers.count { it.id == question.correctAnswerId } == 1, FailureReason.INVALID_CORRECT_ANSWER)
     }
-    checkContent(backgrounds.stages.size in 2..12, "Gebruik 2 tot 12 achtergrondbeelden.")
+    checkContent(backgrounds.stages.size in 2..12, FailureReason.BACKGROUND_COUNT)
     return copy(
         poemUrl = resolveUrl(baseUrl, poemUrl),
         backgrounds = Backgrounds(backgrounds.stages.map { resolveUrl(baseUrl, it) }),

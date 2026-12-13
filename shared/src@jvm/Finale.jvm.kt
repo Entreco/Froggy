@@ -16,12 +16,15 @@ import javafx.scene.media.MediaPlayer
 import javafx.scene.media.MediaView
 import javafx.util.Duration
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import nl.entreco.xmas.core.ContentException
+import nl.entreco.xmas.core.FailureReason
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -66,7 +69,7 @@ private class DesktopFinalePlayer(
         private set
     override var ended by mutableStateOf(false)
         private set
-    override var error by mutableStateOf<String?>(null)
+    override var error by mutableStateOf<Throwable?>(null)
         private set
     override var positionMs by mutableStateOf(0L)
         private set
@@ -76,13 +79,15 @@ private class DesktopFinalePlayer(
     }
 
     private fun fail(cause: Throwable) {
-        val message = cause.message ?: cause.toString()
+        if (cause is CancellationException) throw cause
+        val failure = cause as? ContentException
+            ?: ContentException(FailureReason.VIDEO_PLAYBACK, cause = cause)
         onEdt {
             if (!released.get()) {
-                error = message
+                error = failure
                 playing = false
                 ready = false
-                prepared.completeExceptionally(cause)
+                prepared.completeExceptionally(failure)
             }
         }
     }
@@ -116,9 +121,9 @@ private class DesktopFinalePlayer(
         mediaPlayer.setOnPaused { update { playing = false } }
         mediaPlayer.setOnStopped { update { playing = false } }
         mediaPlayer.setOnEndOfMedia { update { playing = false; ended = true } }
-        mediaPlayer.setOnError { fail(mediaPlayer.error ?: IllegalStateException("Video playback failed")) }
+        mediaPlayer.setOnError { fail(mediaPlayer.error ?: ContentException(FailureReason.VIDEO_PLAYBACK)) }
         mediaPlayer.media.setOnError {
-            fail(mediaPlayer.media.error ?: IllegalStateException("Video media failed"))
+            fail(mediaPlayer.media.error ?: ContentException(FailureReason.VIDEO_PLAYBACK))
         }
         mediaPlayer.currentTimeProperty().addListener { _, _, time ->
             if (time != null && !time.isUnknown && !time.isIndefinite) {
@@ -200,7 +205,10 @@ private class DesktopFinalePlayer(
                 } catch (cause: Throwable) {
                     if (failure == null) failure = cause else failure.addSuppressed(cause)
                 }
-                failure?.let { cause -> onEdt { error = cause.message ?: cause.toString() } }
+                failure?.let { cause ->
+                    if (cause is CancellationException) throw cause
+                    onEdt { error = ContentException(FailureReason.VIDEO_PLAYBACK, cause = cause) }
+                }
             }
         } catch (cause: Throwable) {
             try {
@@ -208,7 +216,8 @@ private class DesktopFinalePlayer(
             } catch (cleanup: Throwable) {
                 cause.addSuppressed(cleanup)
             }
-            onEdt { error = cause.message ?: cause.toString() }
+            if (cause is CancellationException) throw cause
+            onEdt { error = ContentException(FailureReason.VIDEO_PLAYBACK, cause = cause) }
         }
     }
 }
@@ -233,12 +242,18 @@ internal suspend fun prepareFinale(bytes: ByteArray): FinalePlayer {
         } catch (cleanup: Throwable) {
             cause.addSuppressed(cleanup)
         }
-        throw cause
+        if (cause is CancellationException) throw cause
+        throw cause as? ContentException ?: ContentException(FailureReason.VIDEO_PREPARATION, cause = cause)
     }
 }
 
-actual suspend fun prepareFinalePath(path: String): FinalePlayer =
+actual suspend fun prepareFinalePath(path: String): FinalePlayer = try {
     prepareDesktopFinale(Path.of(path), deleteFile = false)
+} catch (cause: CancellationException) {
+    throw cause
+} catch (cause: Throwable) {
+    throw cause as? ContentException ?: ContentException(FailureReason.VIDEO_PREPARATION, cause = cause)
+}
 
 private suspend fun prepareDesktopFinale(file: Path, deleteFile: Boolean): FinalePlayer {
     var player: DesktopFinalePlayer? = null
@@ -264,7 +279,8 @@ private suspend fun prepareDesktopFinale(file: Path, deleteFile: Boolean): Final
                             } catch (cleanup: Throwable) {
                                 cause.addSuppressed(cleanup)
                             }
-                            throw cause
+                            if (cause is CancellationException) throw cause
+                            throw cause as? ContentException ?: ContentException(FailureReason.VIDEO_PREPARATION, cause = cause)
                         }
                     } catch (cause: Throwable) {
                         created.completeExceptionally(cause)

@@ -29,32 +29,38 @@ data class Snapshot(
 ) {
     fun imageBytes(index: Int): ByteArray = Base64.decode(images[index])
     fun videoBytes(): ByteArray? = finaleVideo?.let {
-        require(it.length <= ((VIDEO_LIMIT + 2) / 3) * 4) { "De finalefilm is te groot (maximaal 96 MiB)." }
-        Base64.decode(it).also { bytes ->
-            require(bytes.size <= VIDEO_LIMIT && isMp4(bytes)) { "De finalefilm is geen geldig MP4-bestand of is te groot." }
+        checkContent(it.length <= ((VIDEO_LIMIT + 2) / 3) * 4, FailureReason.VIDEO_TOO_LARGE)
+        decodeAsset(it, FailureReason.INVALID_VIDEO).also { bytes ->
+            checkContent(bytes.size <= VIDEO_LIMIT && isMp4(bytes), FailureReason.INVALID_VIDEO)
         }
     }
 
     fun validated(requireVideo: Boolean = true): Snapshot {
         content.validated(url)
-        require(poem.isNotBlank() && poem.encodeToByteArray().size <= POEM_LIMIT) { "Het gedicht is leeg of te groot." }
-        require(images.size == content.backgrounds.stages.size) { "Achtergrondbeelden ontbreken." }
+        checkContent(poem.isNotBlank() && poem.encodeToByteArray().size <= POEM_LIMIT, FailureReason.INVALID_POEM)
+        checkContent(images.size == content.backgrounds.stages.size, FailureReason.MISSING_IMAGES)
         var pixels = 0L
         val sizes = images.map {
-            require(it.length <= ((IMAGE_LIMIT + 2) / 3) * 4) { "Een achtergrondbeeld is te groot." }
-            val bytes = Base64.decode(it)
-            require(bytes.size <= IMAGE_LIMIT && isSupportedImage(bytes)) { "Ongeldig achtergrondbeeld." }
-            val dimensions = imageDimensions(bytes) ?: error("Afbeeldingsafmetingen ontbreken.")
+            checkContent(it.length <= ((IMAGE_LIMIT + 2) / 3) * 4, FailureReason.IMAGE_TOO_LARGE)
+            val bytes = decodeAsset(it, FailureReason.INVALID_IMAGE)
+            checkContent(bytes.size <= IMAGE_LIMIT && isSupportedImage(bytes), FailureReason.INVALID_IMAGE)
+            val dimensions = imageDimensions(bytes) ?: throw ContentException(FailureReason.IMAGE_DIMENSIONS)
             pixels += dimensions.first * dimensions.second
             bytes.size
         }
-        require(sizes.sum() <= TOTAL_IMAGE_LIMIT) { "Achtergrondbeelden zijn samen te groot." }
-        require(pixels <= TOTAL_PIXEL_LIMIT) { "Achtergrondbeelden bevatten samen meer dan 32 megapixels. Gebruik kleinere beelden." }
-        require((!requireVideo || content.finaleVideoUrl == null || finaleVideo != null) &&
-            (finaleVideo == null || content.finaleVideoUrl != null)) { "De vooraf geladen finalefilm ontbreekt of hoort niet bij deze inhoud." }
+        checkContent(sizes.sum() <= TOTAL_IMAGE_LIMIT, FailureReason.TOTAL_IMAGE_SIZE)
+        checkContent(pixels <= TOTAL_PIXEL_LIMIT, FailureReason.TOTAL_IMAGE_PIXELS)
+        checkContent((!requireVideo || content.finaleVideoUrl == null || finaleVideo != null) &&
+            (finaleVideo == null || content.finaleVideoUrl != null), FailureReason.VIDEO_MISMATCH)
         videoBytes()
         return this
     }
+}
+
+private fun decodeAsset(value: String, reason: FailureReason): ByteArray = try {
+    Base64.decode(value)
+} catch (error: IllegalArgumentException) {
+    throw ContentException(reason, cause = error)
 }
 
 fun isMp4(bytes: ByteArray): Boolean = bytes.size >= 12 &&
@@ -63,9 +69,7 @@ fun isMp4(bytes: ByteArray): Boolean = bytes.size >= 12 &&
 @Serializable
 data class SavedSession(val url: String, val contentId: String, val revision: String, val state: QuizState) {
     fun restore(snapshot: Snapshot): QuizState {
-        require(url == snapshot.url && contentId == snapshot.content.contentId && revision == snapshot.content.revision) {
-            "De opgeslagen sessie hoort bij een andere inhoudsrevisie."
-        }
+        checkContent(url == snapshot.url && contentId == snapshot.content.contentId && revision == snapshot.content.revision, FailureReason.SESSION_MISMATCH)
         return state.validated(snapshot.content)
     }
 }
@@ -123,18 +127,18 @@ class ContentRepository(
         val content = ContentJson.decodeFromString<QuizContent>(fetch(source, MANIFEST_LIMIT).decodeToString(throwOnInvalidSequence = true))
             .validated(source)
         val poem = fetch(content.poemUrl, POEM_LIMIT).decodeToString(throwOnInvalidSequence = true)
-        if (poem.isBlank()) throw ContentException("Het gedicht is leeg.")
+        if (poem.isBlank()) throw ContentException(FailureReason.EMPTY_POEM)
         var total = 0
         val images = content.backgrounds.stages.map { imageUrl ->
             val bytes = fetch(imageUrl, IMAGE_LIMIT)
-            if (!isSupportedImage(bytes)) throw ContentException("Een achtergrond is ongeldig of te groot. Gebruik PNG/JPEG, maximaal 8192 pixels per zijde en 32 megapixels.")
+            if (!isSupportedImage(bytes)) throw ContentException(FailureReason.INVALID_IMAGE)
             total += bytes.size
-            if (total > TOTAL_IMAGE_LIMIT) throw ContentException("De achtergrondbeelden zijn samen groter dan 24 MiB.")
+            if (total > TOTAL_IMAGE_LIMIT) throw ContentException(FailureReason.TOTAL_IMAGE_SIZE)
             Base64.encode(bytes)
         }
         val video = content.finaleVideoUrl?.takeIf { includeVideo }?.let {
             val bytes = fetch(it, VIDEO_LIMIT)
-            if (bytes.size > VIDEO_LIMIT || !isMp4(bytes)) throw ContentException("De finalefilm is geen geldig MP4-bestand of is groter dan 96 MiB.")
+            if (bytes.size > VIDEO_LIMIT || !isMp4(bytes)) throw ContentException(FailureReason.INVALID_VIDEO)
             Base64.encode(bytes)
         }
         return Snapshot(source, content, poem, images, video).validated(requireVideo = includeVideo)
@@ -157,14 +161,14 @@ suspend fun HttpClient.fetchContent(url: String, limit: Int): ByteArray {
     val channel = response.bodyAsChannel()
     if (!response.status.isSuccess()) {
         channel.cancel(null)
-        throw ContentException("Download mislukt: HTTP ${response.status.value}.")
+        throw ContentException(FailureReason.HTTP_ERROR, response.status.value.toString())
     }
     val bytes = try {
         channel.readRemaining(limit.toLong() + 1).readByteArray()
     } finally {
         channel.cancel(null)
     }
-    if (bytes.size > limit) throw ContentException("Een inhoudsbestand overschrijdt de toegestane grootte.")
+    if (bytes.size > limit) throw ContentException(FailureReason.CONTENT_TOO_LARGE)
     return bytes
 }
 

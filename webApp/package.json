@@ -1,5 +1,5 @@
 {
-  "name": "xmas-web",
+  "name": "froggy-web",
   "private": true,
   "scripts": {
     "build": "./build.sh",

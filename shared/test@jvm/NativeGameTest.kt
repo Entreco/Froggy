@@ -66,7 +66,7 @@ class NativeGameTest {
                             androidx.compose.foundation.Image(portrait, null, Modifier.requiredSize(960.dp, 540.dp), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth)
                             Box(Modifier.quizRail(960.dp)) {
                                 GlassPanel(portrait, portrait, 0f, androidx.compose.ui.geometry.Rect(0f, 0f, 960f, 540f), Modifier.requiredSize(136.dp, 532.dp)) {
-                                    Game(bundled, QuizState().start(), {}, true, false, {})
+                                    QuizPanelHarness(bundled, QuizState().start(), {}, true, false, {})
                                 }
                             }
                         }
@@ -99,7 +99,7 @@ class NativeGameTest {
         setContent {
             MaterialTheme(darkColorScheme()) {
                 Box(Modifier.quizRail(960.dp)) {
-                    Game(longPoem, state.value, { reduce -> state.value = reduce(state.value) }, true, false, {})
+                    QuizPanelHarness(longPoem, state.value, { reduce -> state.value = reduce(state.value) }, true, false, {})
                 }
             }
         }
@@ -133,7 +133,7 @@ class NativeGameTest {
             MaterialTheme(darkColorScheme()) {
                 Surface(contentColor = Color.White) {
                     Box(Modifier.requiredSize(900.dp, 500.dp)) {
-                        Game(snapshot, state.value, { reduce -> state.value = reduce(state.value) }, true, true, {})
+                        QuizPanelHarness(snapshot, state.value, { reduce -> state.value = reduce(state.value) }, true, true, {})
                     }
 
                 }
@@ -154,7 +154,7 @@ class NativeGameTest {
         setContent {
             MaterialTheme(darkColorScheme()) {
                 Box(Modifier.requiredSize(200.dp, 500.dp)) {
-                    Game(snapshot, state.value, { reduce -> state.value = reduce(state.value) }, false, false, {}, { finaleStarts++ })
+                    QuizPanelHarness(snapshot, state.value, { reduce -> state.value = reduce(state.value) }, false, false, {}, { finaleStarts++ })
                 }
             }
         }
@@ -171,7 +171,7 @@ class NativeGameTest {
         setContent {
             MaterialTheme(darkColorScheme()) {
                 Box(Modifier.requiredSize(900.dp, 500.dp)) {
-                    Game(snapshot, QuizState().start(), { updates.add(it) }, true, true, {})
+                    QuizPanelHarness(snapshot, QuizState().start(), { updates.add(it) }, true, true, {})
                 }
             }
         }
@@ -196,7 +196,7 @@ class NativeGameTest {
                     MaterialTheme(darkColorScheme()) {
                         Surface(contentColor = Color.White) {
                             Box(Modifier.quizRail(width.dp)) {
-                                Game(snapshot, state, {}, name == "tv", false, {})
+                                QuizPanelHarness(snapshot, state, {}, name == "tv", false, {})
                             }
                         }
                     }

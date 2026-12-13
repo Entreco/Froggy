@@ -6,6 +6,6 @@ output=build/artifacts/CompiledWebArtifact/webAppjsrelease/kotlin-output
 test -f "$output/webApp.mjs"
 mkdir -p build/web/sample
 cp -R "$output/." build/web/
-cp webApp/public/index.html webApp/public/style.css build/web/
+cp -R webApp/public/. build/web/
 cp -R content/. build/web/sample/
 printf '%s\n' "Static site ready in build/web"

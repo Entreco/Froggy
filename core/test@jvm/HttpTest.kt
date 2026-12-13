@@ -15,7 +15,8 @@ class HttpTest {
     fun `HTTP errors are surfaced and body limits are enforced`() = runBlocking<Unit> {
         HttpClient(MockEngine { respond("missing", HttpStatusCode.NotFound) }).use { client ->
             val error = assertFailsWith<ContentException> { client.fetchContent("https://example.org/file", 10) }
-            assertTrue(error.message.orEmpty().contains("404"))
+            assertEquals(FailureReason.HTTP_ERROR, error.reason)
+            assertEquals(listOf("404"), error.arguments)
         }
         HttpClient(MockEngine { respond("a".repeat(11)) }).use { client ->
             assertFailsWith<ContentException> { client.fetchContent("https://example.org/file", 10) }

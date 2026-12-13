@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.interop.UIKitViewController
 import kotlinx.cinterop.*
 import kotlinx.coroutines.*
+import nl.entreco.xmas.core.ContentException
+import nl.entreco.xmas.core.FailureReason
 import platform.AVFoundation.*
 import platform.AVKit.AVPlayerViewController
 import platform.CoreMedia.*
@@ -16,14 +18,16 @@ private class IosFinale(val player: AVPlayer, private val path: String, private 
     override var ready by mutableStateOf(false)
     override var playing by mutableStateOf(false)
     override var ended by mutableStateOf(false)
-    override var error by mutableStateOf<String?>(null)
+    override var error by mutableStateOf<Throwable?>(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     override val positionMs: Long get() = (CMTimeGetSeconds(player.currentTime()).takeIf { it.isFinite() }?.times(1000))?.toLong() ?: 0L
     fun observe() {
         scope.launch {
             while (isActive) {
                 val item = player.currentItem
-                if (item?.status == AVPlayerItemStatusFailed) error = item.error?.localizedDescription ?: "Finalefilm afspelen mislukt."
+                if (item?.status == AVPlayerItemStatusFailed && error == null) {
+                    error = ContentException(FailureReason.VIDEO_PLAYBACK, cause = item.error?.let { IllegalStateException(it.toString()) })
+                }
                 val duration = item?.let { CMTimeGetSeconds(it.duration) } ?: 0.0
                 ended = duration > 0 && duration.isFinite() && positionMs >= (duration * 1000).toLong() - 50
                 playing = player.rate > 0
@@ -39,7 +43,7 @@ private class IosFinale(val player: AVPlayer, private val path: String, private 
         player.pause()
         player.replaceCurrentItemWithPlayerItem(null)
         if (deleteFile && NSFileManager.defaultManager.fileExistsAtPath(path)) {
-            check(NSFileManager.defaultManager.removeItemAtPath(path, null)) { "Tijdelijke finalefilm verwijderen mislukt." }
+            if (!NSFileManager.defaultManager.removeItemAtPath(path, null)) throw ContentException(FailureReason.MOVIE_STORAGE)
         }
     }
 }
@@ -52,13 +56,19 @@ private suspend fun prepareIos(path: String, deleteFile: Boolean): FinalePlayer 
     try {
         withTimeout(30_000) {
             while (item.status == AVPlayerItemStatusUnknown) delay(50)
-            check(item.status == AVPlayerItemStatusReadyToPlay) { item.error?.localizedDescription ?: "Finalefilm voorbereiden mislukt." }
+            if (item.status != AVPlayerItemStatusReadyToPlay) {
+                throw ContentException(FailureReason.VIDEO_PREPARATION, cause = item.error?.let { IllegalStateException(it.toString()) })
+            }
         }
         player.ready = true
         player.observe()
         return player
     } catch (error: Exception) {
-        player.release()
+        try {
+            player.release()
+        } catch (cleanup: Exception) {
+            error.addSuppressed(cleanup)
+        }
         throw error
     }
 }
@@ -70,16 +80,16 @@ private class IosMovieCache : MovieCache {
     private val directory = NSHomeDirectory() + "/Library/Application Support/XmasVideos/"
     override suspend fun find(key: String): String? {
         val path = NSUserDefaults.standardUserDefaults.stringForKey("xmas.video.$key") ?: return null
-        require(path.startsWith(directory)) { "Ongeldige filmopslag." }
+        if (!path.startsWith(directory)) throw ContentException(FailureReason.MOVIE_STORAGE)
         return path.takeIf { NSFileManager.defaultManager.fileExistsAtPath(it) }
     }
     override suspend fun store(key: String, bytes: ByteArray): String {
-        require(bytes.size <= nl.entreco.xmas.core.VIDEO_LIMIT && nl.entreco.xmas.core.isMp4(bytes))
+        if (bytes.size > nl.entreco.xmas.core.VIDEO_LIMIT || !nl.entreco.xmas.core.isMp4(bytes)) throw ContentException(FailureReason.INVALID_VIDEO)
         val manager = NSFileManager.defaultManager
-        if (!manager.fileExistsAtPath(directory)) check(manager.createDirectoryAtPath(directory, true, null, null)) { "Filmopslag maken mislukt." }
+        if (!manager.fileExistsAtPath(directory) && !manager.createDirectoryAtPath(directory, true, null, null)) throw ContentException(FailureReason.MOVIE_STORAGE)
         val path = directory + NSUUID().UUIDString + ".mp4"
         val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
-        check(data.writeToFile(path, true)) { "Finalefilm opslaan mislukt." }
+        if (!data.writeToFile(path, true)) throw ContentException(FailureReason.MOVIE_STORAGE)
         NSUserDefaults.standardUserDefaults.setObject(path, forKey = "xmas.video.$key")
         return path
     }

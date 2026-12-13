@@ -7,7 +7,7 @@ interface FinalePlayer {
     val ready: Boolean
     val playing: Boolean
     val ended: Boolean
-    val error: String?
+    val error: Throwable?
     val positionMs: Long
     fun play()
     fun pause()

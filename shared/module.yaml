@@ -38,3 +38,4 @@ dependencies@jvm:
 test-dependencies@jvm:
   - $compose.desktop.currentOs
   - $compose.uiTest
+  - org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0

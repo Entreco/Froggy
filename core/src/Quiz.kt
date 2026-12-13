@@ -26,7 +26,7 @@ data class QuizState(
     fun answer(content: QuizContent, answerId: String): QuizState {
         if (phase != Phase.QUESTION) return this
         val question = content.questions.getOrNull(answerIds.size) ?: return this
-        require(question.answers.any { it.id == answerId }) { "Onbekend antwoord." }
+        checkContent(question.answers.any { it.id == answerId }, FailureReason.UNKNOWN_ANSWER)
         return copy(phase = Phase.FEEDBACK, answerIds = answerIds + answerId)
     }
 
@@ -35,16 +35,16 @@ data class QuizState(
     )
 
     fun validated(content: QuizContent): QuizState {
-        require(poemScroll >= 0 && answerIds.size <= content.questions.size) { "Ongeldige opgeslagen voortgang." }
-        require(answerIds.indices.all { index ->
+        checkContent(poemScroll >= 0 && answerIds.size <= content.questions.size, FailureReason.INVALID_PROGRESS)
+        checkContent(answerIds.indices.all { index ->
             content.questions[index].answers.any { it.id == answerIds[index] }
-        }) { "De opgeslagen antwoorden passen niet bij deze inhoud." }
-        require(when (phase) {
+        }, FailureReason.INVALID_SAVED_ANSWERS)
+        checkContent(when (phase) {
             Phase.POEM -> answerIds.isEmpty()
             Phase.QUESTION -> answerIds.size < content.questions.size
             Phase.FEEDBACK -> answerIds.isNotEmpty()
             Phase.RESULTS -> answerIds.size == content.questions.size
-        }) { "De opgeslagen fase past niet bij deze voortgang." }
+        }, FailureReason.INVALID_PHASE)
         return this
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
+import nl.entreco.xmas.core.ContentException
+import nl.entreco.xmas.core.FailureReason
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -15,7 +17,7 @@ private class AndroidFinale(val media: MediaPlayer) : FinalePlayer {
     override var ready by mutableStateOf(false)
     override var playing by mutableStateOf(false)
     override var ended by mutableStateOf(false)
-    override var error by mutableStateOf<String?>(null)
+    override var error by mutableStateOf<Throwable?>(null)
     private var released = false
     override val positionMs: Long get() = if (ready && !released) media.currentPosition.toLong() else 0L
     override fun play() {
@@ -53,12 +55,12 @@ actual suspend fun prepareFinalePath(path: String): FinalePlayer = withTimeout(3
         }
         player.media.setOnCompletionListener { player.playing = false; player.ended = true }
         player.media.setOnErrorListener { _, what, extra ->
-            val message = "Finalefilm afspelen mislukt ($what/$extra). Gebruik H.264/AAC in MP4."
-            player.error = message
+            val failure = ContentException(FailureReason.VIDEO_PLAYBACK, cause = IllegalStateException("MediaPlayer error $what/$extra"))
+            player.error = failure
             player.playing = false
             if (continuation.isActive) {
                 player.release()
-                continuation.resumeWithException(IllegalStateException(message))
+                continuation.resumeWithException(failure)
             }
             true
         }
@@ -67,7 +69,7 @@ actual suspend fun prepareFinalePath(path: String): FinalePlayer = withTimeout(3
             player.media.prepareAsync()
         } catch (error: Exception) {
             player.release()
-            if (continuation.isActive) continuation.resumeWithException(error)
+            if (continuation.isActive) continuation.resumeWithException(ContentException(FailureReason.VIDEO_PREPARATION, cause = error))
         }
     }
 }
