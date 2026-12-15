@@ -4,6 +4,7 @@
     <modules>
       <module fileurl="file://$PROJECT_DIR$/Xmas.iml" filepath="$PROJECT_DIR$/Xmas.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/Xmas.iosApp.iml" filepath="$PROJECT_DIR$/.idea/Xmas.iosApp.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/Xmas.iosApp.iosApp.iml" filepath="$PROJECT_DIR$/.idea/Xmas.iosApp.iosApp.iml" />
     </modules>
   </component>
 </project>

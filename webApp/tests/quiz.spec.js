@@ -66,6 +66,86 @@ test('all correct retains portrait and changes feedback background', async ({ pa
   await expect(page.getByRole('heading', { name: '8 van 8 goed' })).toBeVisible();
 });
 
+test('answer feedback frame is visible only during feedback and stays out of image-only mode', async ({ page }, testInfo) => {
+  await sample(page);
+  const frame = page.locator('.feedback-layer');
+  await expect(frame).not.toHaveClass(/correct|wrong/);
+  await page.getByRole('button', { name: answerLabel(manifest.questions[0], true), exact: true }).click();
+  await expect(frame).toHaveClass(/correct/);
+  await expect(frame).toHaveCSS('border-top-width', '6px');
+  await expect(frame).toHaveCSS('border-top-color', 'rgb(56, 207, 128)');
+  await expect(page.locator('.answers .answer-selected.correct')).toBeDisabled();
+  await expect(page.locator('.answers button:visible')).toHaveCount(1);
+  await expect(page.locator('.feedback.correct .correct-answer')).toHaveText('Juiste antwoord: December');
+  await page.screenshot({ path: testInfo.outputPath('correct-feedback.png') });
+  await page.getByRole('button', { name: 'Alleen beeld' }).click();
+  await expect(frame).not.toHaveClass(/correct|wrong/);
+  await page.getByRole('button', { name: 'Toon quiz' }).click();
+  await expect(frame).toHaveClass(/correct/);
+  await page.getByRole('button', { name: 'Volgende vraag' }).click();
+  await expect(frame).not.toHaveClass(/correct|wrong/);
+  await page.getByRole('button', { name: answerLabel(manifest.questions[1], false), exact: true }).click();
+  await expect(frame).toHaveClass(/wrong/);
+  await expect(frame).toHaveCSS('border-top-width', '6px');
+  await expect(frame).toHaveCSS('border-top-color', 'rgb(229, 96, 96)');
+  await expect(page.locator('.answers .answer-selected.wrong')).toBeDisabled();
+  await expect(page.locator('.answers button:visible')).toHaveCount(1);
+  await expect(page.locator('.feedback.wrong .correct-answer')).toHaveText('Juiste antwoord: Onze schoen');
+  await page.screenshot({ path: testInfo.outputPath('wrong-feedback.png') });
+});
+
+test('quiz utility icons retain labels, focus, and image-only behavior', async ({ page }) => {
+  await sample(page);
+  const fullscreen = page.getByRole('button', { name: 'Volledig scherm' });
+  if (await fullscreen.count()) await expect(fullscreen.locator('svg use')).toHaveAttribute('href', 'utility-icons.svg#fullscreen');
+  const imageOnly = page.getByRole('button', { name: 'Alleen beeld' });
+  await expect(imageOnly).toHaveAttribute('title', 'Alleen beeld');
+  await expect(imageOnly.locator('svg use')).toHaveAttribute('href', 'utility-icons.svg#image');
+  await expect(page.getByRole('button', { name: 'Inhoud', exact: true }).locator('svg use')).toHaveAttribute('href', 'utility-icons.svg#content');
+  await imageOnly.click();
+  const showQuiz = page.getByRole('button', { name: 'Toon quiz' });
+  await expect(showQuiz).toBeFocused();
+  await expect(showQuiz.locator('svg use')).toHaveAttribute('href', 'utility-icons.svg#quiz');
+  await showQuiz.click();
+  await expect(page.locator('.answers button').first()).toBeFocused();
+});
+
+for (const viewport of [{ width: 750, height: 560 }, { width: 960, height: 540 }, { width: 1280, height: 720 }, { width: 834, height: 1194 }]) {
+  test(`bundled frog remains clear at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    await sample(page);
+    if (viewport.width === 750) {
+      expect((await page.locator('.rail').boundingBox()).width).toBeGreaterThan(180);
+      expect((await page.locator('.question-counter').boundingBox()).height).toBeLessThan(30);
+      await page.screenshot({ path: testInfo.outputPath('question.png') });
+    }
+    for (const [index, question] of manifest.questions.entries()) {
+      await page.getByRole('button', { name: answerLabel(question, false), exact: true }).click();
+      if (index < manifest.questions.length - 1) await page.getByRole('button', { name: 'Volgende vraag' }).click();
+    }
+    await expect(page.locator('.background').first()).toHaveAttribute('src', image('frog'));
+    const background = await page.locator('.background').first().boundingBox();
+    const rail = await page.locator('.rail').boundingBox();
+    // Conservative bounds of both eyes and mouth in the bundled 940x1118 image.
+    const face = {
+      left: background.x + background.width * 270 / 940,
+      top: background.y + background.height * 370 / 1118,
+      right: background.x + background.width * 655 / 940,
+      bottom: background.y + background.height * 745 / 1118,
+    };
+    expect(rail.x + rail.width).toBeLessThan(face.left);
+    expect(face.left).toBeGreaterThan(6);
+    expect(face.right).toBeLessThan(viewport.width - 6);
+    expect(face.top).toBeGreaterThan(6);
+    expect(face.bottom).toBeLessThan(viewport.height - 6);
+    await page.screenshot({ path: testInfo.outputPath('frog-feedback.png') });
+    await page.getByRole('button', { name: 'Bekijk het resultaat' }).click();
+    await page.screenshot({ path: testInfo.outputPath('frog-results.png') });
+    await page.getByRole('button', { name: 'Alleen beeld' }).click();
+    await page.screenshot({ path: testInfo.outputPath('frog-image-only.png') });
+  });
+}
+
 test('mixed results and saved session survive reload; restart clears answers', async ({ page }) => {
   await sample(page);
   await page.getByRole('button', { name: '2. Juni', exact: true }).click();
@@ -226,7 +306,7 @@ test('holding Enter does not advance feedback or submit another answer', async (
   await expect(page.getByText('Vraag 1 van 8', { exact: true })).toBeVisible();
 });
 
-test('width-fitted image and 15-percent left glass rail preserve image-only progress', async ({ page }, testInfo) => {
+test('width-fitted image and 26-percent left glass rail preserve image-only progress', async ({ page }, testInfo) => {
   await sample(page);
   await expect(page.locator('.scrim')).toHaveCSS('display', 'none');
   const background = await page.locator('.background').first().boundingBox();
@@ -235,12 +315,12 @@ test('width-fitted image and 15-percent left glass rail preserve image-only prog
   expect(background.height / background.width).toBeCloseTo(1118 / 940);
   const panel = await page.locator('.rail').boundingBox();
   expect(panel.x).toBeLessThanOrEqual(4);
-  expect(panel.x + panel.width).toBeLessThanOrEqual(page.viewportSize().width * 0.15);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(page.viewportSize().width * 0.26);
   const controls = await page.locator('.rail button, .rail h2').evaluateAll(elements => elements.map(element => {
     const rect = element.getBoundingClientRect();
     return rect.right;
   }));
-  for (const right of controls) expect(right).toBeLessThanOrEqual(page.viewportSize().width * 0.15);
+  for (const right of controls) expect(right).toBeLessThanOrEqual(page.viewportSize().width * 0.26);
   const blur = await page.locator('.rail').evaluate(element => getComputedStyle(element).backdropFilter || getComputedStyle(element).webkitBackdropFilter);
   expect(blur).toContain('blur(20px)');
   await page.screenshot({ path: testInfo.outputPath('left-glass.png') });

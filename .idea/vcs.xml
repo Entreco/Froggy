@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="VcsDirectoryMappings">
+    <mapping directory="$USER_HOME$/Library/Application Support/net.metaquotes.wine.metatrader5/drive_c/Program Files/MetaTrader 5/MQL5" vcs="Git" />
+    <mapping directory="$USER_HOME$/builds/jPUNZHpvk/0/entreco1/heksenjacht" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../DutchDoxx" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../GiddyApp" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../MyEqms" vcs="Git" />
     <mapping directory="$PROJECT_DIR$" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../eQMS" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../elchrono" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../forex_ea" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../heksenjacht" vcs="Git" />
   </component>
 </project>

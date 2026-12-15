@@ -3,7 +3,7 @@ package nl.entreco.xmas
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -19,7 +19,7 @@ import nl.entreco.xmas.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 internal fun Modifier.quizRail(availableWidth: Dp): Modifier =
-    width(availableWidth * 0.15f).fillMaxHeight().clipToBounds().padding(4.dp).testTag("quiz-rail")
+    width(availableWidth * 0.42f).fillMaxHeight().clipToBounds().padding(4.dp).testTag("quiz-rail")
 
 @Composable
 internal fun QuizScreen(
@@ -45,11 +45,11 @@ internal fun QuizScreen(
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val availableHeight = maxHeight
             Column(Modifier.quizRail(maxWidth), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.4f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (!state.imageOnly && onFullscreen != null) ActionButton(stringResource(Res.string.fullscreen), onFullscreen, modifier = Modifier.fillMaxWidth())
-                    ActionButton(stringResource(if (state.imageOnly) Res.string.show_quiz else Res.string.image_only), onImageOnly,
-                        modifier = Modifier.fillMaxWidth().focusRequester(toggle))
-                    if (!state.imageOnly) ActionButton(stringResource(Res.string.content), onLeave, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!state.imageOnly && onFullscreen != null) UtilityIconButton(stringResource(Res.string.fullscreen), UtilityIcon.Fullscreen, onFullscreen)
+                    UtilityIconButton(stringResource(if (state.imageOnly) Res.string.show_quiz else Res.string.image_only),
+                        if (state.imageOnly) UtilityIcon.ShowQuiz else UtilityIcon.ImageOnly, onImageOnly, Modifier.focusRequester(toggle))
+                    if (!state.imageOnly) UtilityIconButton(stringResource(Res.string.content), UtilityIcon.Content, onLeave)
                 }
                 if (!state.imageOnly) {
                     Notices(state.notice, state.error, availableHeight * 0.2f)

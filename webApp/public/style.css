@@ -8,8 +8,8 @@ body { margin: 0; }
 .background, .scrim, .feedback-layer { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -3; }
 .background { height: auto; min-height: 0; top: 50%; bottom: auto; transform: translateY(-50%); display: none; }
 .feedback-layer { z-index: -2; background: transparent; }
-.feedback-layer.correct { border: 3px solid #38cf80; }
-.feedback-layer.wrong { border: 3px solid #e56060; }
+.feedback-layer.correct { border: 6px solid #38cf80; }
+.feedback-layer.wrong { border: 6px solid #e56060; }
 .scrim { display: none; }
 .content { min-height: 100dvh; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 16px; }
 .header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
@@ -18,11 +18,15 @@ h2 { font-size: clamp(24px, 2.5vw, 36px); line-height: 1.4; margin: 0; }
 p { font-size: clamp(18px, 1.8vw, 26px); line-height: 1.5; margin: 0; }
 .panel { display: flex; flex-direction: column; gap: 20px; }
 .setup { max-width: 900px; }
-.rail { width: calc(15% - 8px); margin: 4px; max-height: calc(100dvh - 8px); overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px; padding: 6px; background: linear-gradient(135deg, #283a4abf, #101925d9); border: 1px solid #ffffff66; border-radius: 16px; box-shadow: inset 0 1px 0 #ffffff66; overflow-wrap: anywhere; scroll-padding: 8px; }
+.rail { width: calc(15% - 8px); margin: 4px; max-height: calc(100dvh - 8px); overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 10px; padding: 6px; background: linear-gradient(160deg, #243c50e6, #101c2aeb); border: 1px solid #b5cddd66; border-radius: 16px; box-shadow: inset 0 1px 0 #ffffff55, 0 8px 24px #07111b55; overflow-wrap: anywhere; scroll-padding: 8px; }
 .game { width: 100%; min-width: 0; padding: 2px; gap: 8px; }
+.playing:not(.finale) .rail { width: calc(26% - 8px); }
+.playing:not(.finale):not(.image-only) .rail { height: calc(100dvh - 8px); }
+.playing .game { flex: 1 1 auto; min-height: 0; overflow-y: auto; scroll-padding: 8px; }
+.playing .feedback-next { flex: none; }
 @supports ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
   .rail, .playing button { -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); }
-  .rail { background: linear-gradient(135deg, #283a4aaa, #101925c0); }
+  .rail { background: linear-gradient(160deg, #102a4ebc, #091429d5); }
 }
 .poem { white-space: pre-wrap; line-height: 1.5; font-size: clamp(18px, 1.8vw, 24px); overflow-y: auto; max-height: 28dvh; padding: 4px; scrollbar-gutter: stable; }
 .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -36,14 +40,25 @@ input { background: #16202a; color: white; border-color: #a6b5c2; width: 100%; }
 label { font-size: 20px; }
 .feedback { display: flex; flex-direction: column; gap: 8px; }
 .playing { padding: 0; height: 100dvh; overflow: hidden; }
-.playing .header { flex-direction: column; align-items: stretch; gap: 4px; }
+.playing .header { flex-direction: row; align-items: center; gap: 4px; }
+.utility-button { width: 48px; height: 48px; min-height: 48px; flex: 0 0 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.utility-button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .playing .answers { grid-template-columns: 1fr; }
 .playing :focus { outline: 2px solid white; outline-offset: -2px; }
-.playing button { background: linear-gradient(135deg, #3a4f60a0, #23313dd0); border: 1px solid #ffffff55; box-shadow: inset 0 1px 0 #ffffff33; color: white; border-radius: 12px; padding: 8px 12px; min-height: 44px; font-size: clamp(14px, 1.5vw, 18px); font-weight: 500; }
-.playing button:hover:not(:disabled) { background: #3a4f60; }
-.playing button:disabled { color: #adb5bd; }
-.playing h2 { font-size: clamp(18px, 1.8vw, 24px); }
+.playing button { background: linear-gradient(145deg, #234a7ddd, #102d59df); border: 1px solid #8faac288; box-shadow: inset 0 1px 0 #ffffff22; color: white; border-radius: 8px; padding: 8px 12px; min-height: 48px; font-size: clamp(14px, 1.5vw, 18px); font-weight: 600; line-height: 1.25; text-align: left; }
+.playing .utility-button { padding: 0; }
+.playing button:hover:not(:disabled) { background: #45647d; }
+.playing button:disabled { color: #e0e7ec; background: #3a4d5c; }
+.playing h2 { font-size: clamp(18px, 1.8vw, 24px); line-height: 1.25; }
 .playing p { font-size: clamp(14px, 1.4vw, 18px); }
+.game .question-counter { color: #ffdea0; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.game .question-text { padding: 12px; border: 1px solid #8eb5dd66; border-radius: 8px; background: linear-gradient(#225593c7, #0c244bd0); font-weight: 600; }
+.playing .answers .answer-selected.correct:disabled { background: #20594ee0; border-color: #75e9b1; color: #e0e7ec; }
+.playing .answers .answer-selected.wrong:disabled { background: #6a3546e0; border-color: #ffa6a6; color: #e0e7ec; }
+.game .feedback { --accent: #75e9b1; padding: 8px; background: linear-gradient(160deg, #284c85e0, #101f3deb); border: 1px solid #7998c0; border-top-color: var(--accent); border-radius: 10px; box-shadow: inset 0 1px 0 #ffffff44; }
+.game .feedback.wrong { --accent: #ffa6a6; }
+.game .feedback::before { content: ""; height: 6px; background: linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 12px, var(--accent) 12px, transparent 100%); clip-path: polygon(3px 0, 6px 3px, 3px 6px, 0 3px, 0 2px, 100% 2px, 100% 4px, 0 4px); }
+.game .feedback .correct-answer { padding: 6px; border-radius: 6px; background: #3b6ca877; color: #ffe6ac; font-weight: 600; }
 .rail > .notice, .rail > .error { padding: 4px; }
 .dialog-overlay { position: fixed; inset: 0; background: #0006; display: grid; place-items: center; padding: 24px; z-index: 1; }
 .dialog { max-width: 560px; max-height: 90dvh; overflow: auto; padding: 24px; background: #17202a; border: 1px solid #ffffff66; border-radius: 16px; }

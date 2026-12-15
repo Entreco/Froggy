@@ -32,6 +32,21 @@ private fun button(text: String, enabled: Boolean = true, action: () -> Unit): H
         it.onclick = { action(); null }
     }
 
+private fun utilityButton(label: String, icon: String, action: () -> Unit): HTMLButtonElement =
+    button("", action = action).also {
+        it.className = "utility-button"
+        it.setAttribute("aria-label", label)
+        it.setAttribute("title", label)
+        it.setAttribute("data-focus", label)
+        val svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+        svg.setAttribute("viewBox", "0 0 24 24")
+        svg.setAttribute("aria-hidden", "true")
+        val use = document.createElementNS("http://www.w3.org/2000/svg", "use")
+        use.setAttribute("href", "utility-icons.svg#$icon")
+        svg.appendChild(use)
+        it.appendChild(svg)
+    }
+
 private fun imageUrl(encoded: String): String =
     "data:image/${if (Base64.decode(encoded)[0] == 137.toByte()) "png" else "jpeg"};base64,$encoded"
 
@@ -496,13 +511,13 @@ private class BrowserApp {
         }
         val header = node("header", css = "header")
         if (current == null) header.appendChild(node("h1", "Froggy"))
-        if (!imageOnly && document.documentElement?.asDynamic()?.requestFullscreen != null) header.appendChild(button("Volledig scherm") { fullscreen() })
-        if (current != null) header.appendChild(button(if (imageOnly) "Toon quiz" else "Alleen beeld") {
+        if (!imageOnly && document.documentElement?.asDynamic()?.requestFullscreen != null) header.appendChild(utilityButton("Volledig scherm", "fullscreen") { fullscreen() })
+        if (current != null) header.appendChild(utilityButton(if (imageOnly) "Toon quiz" else "Alleen beeld", if (imageOnly) "quiz" else "image") {
             imageOnly = !imageOnly
             render()
             if (imageOnly) (content.querySelector(".header button") as HTMLElement?)?.focus()
         })
-        if (current != null && !imageOnly) header.appendChild(button("Inhoud") {
+        if (current != null && !imageOnly) header.appendChild(utilityButton("Inhoud", "content") {
             confirm("Terug naar inhoud? Je voortgang blijft lokaal opgeslagen.") {
                 snapshot = null
                 releaseMovie()
@@ -572,32 +587,37 @@ private class BrowserApp {
             Phase.QUESTION, Phase.FEEDBACK -> {
                 val index = if (state.phase == Phase.FEEDBACK) state.answerIds.lastIndex else state.answerIds.size
                 val question = current.content.questions[index]
-                panel.appendChild(node("p", "Vraag ${index + 1} van ${current.content.questions.size}", "notice"))
-                panel.appendChild(reading("h2", question.text, "question-text"))
+                panel.appendChild(node("p", "Vraag ${index + 1} van ${current.content.questions.size}", "question-counter"))
+                if (state.phase == Phase.QUESTION) panel.appendChild(reading("h2", question.text, "question-text"))
                 val answers = node("div", css = "answers")
                 question.answers.forEachIndexed { answerIndex, answer ->
                     val selected = state.answerIds.getOrNull(index) == answer.id
                     val choice = button("${answerIndex + 1}. ${answer.text}${if (selected) " (gekozen)" else ""}", state.phase == Phase.QUESTION) {
                         change(state.answer(current.content, answer.id))
                     }
+                    if (state.phase == Phase.FEEDBACK) {
+                        choice.hidden = !selected
+                        if (selected) choice.className = "answer-selected " + if (state.lastCorrect(current.content)) "correct" else "wrong"
+                    }
                     if (answerIndex == 0 && state.phase == Phase.QUESTION) initialFocus = choice
                     answers.appendChild(choice)
                 }
-                answers.hidden = state.phase == Phase.FEEDBACK
                 panel.appendChild(answers)
                 if (state.phase == Phase.FEEDBACK) {
-                    val result = reading("div", css = "feedback")
+                    val result = reading("div", css = "feedback " + if (state.lastCorrect(current.content)) "correct" else "wrong")
                     result.setAttribute("role", "status")
                     result.setAttribute("aria-live", "polite")
                     result.appendChild(node("h2", if (state.lastCorrect(current.content)) "Goed! Je blijft zoals je bent." else "Helaas! Je wordt een beetje meer kikker."))
-                    result.appendChild(node("p", "Juiste antwoord: ${question.answers.first { it.id == question.correctAnswerId }.text}"))
+                    result.appendChild(node("p", "Juiste antwoord: ${question.answers.first { it.id == question.correctAnswerId }.text}", "correct-answer"))
                     if (question.explanation.isNotBlank()) result.appendChild(node("p", question.explanation))
                     panel.appendChild(result)
                     val next = button(if (state.answerIds.size == current.content.questions.size) "Bekijk het resultaat" else "Volgende vraag") {
                         change(state.next(current.content))
                         if (state.phase == Phase.RESULTS && video != null) startMovie()
                     }
-                    panel.appendChild(next)
+                    next.className = "feedback-next"
+                    rail.appendChild(panel)
+                    rail.appendChild(next)
                     initialFocus = next
                 }
             }

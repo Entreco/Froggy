@@ -76,21 +76,28 @@ private suspend fun prepareIos(path: String, deleteFile: Boolean): FinalePlayer 
 @Composable
 actual fun rememberMovieCache(): MovieCache = remember { IosMovieCache() }
 
-private class IosMovieCache : MovieCache {
-    private val directory = NSHomeDirectory() + "/Library/Application Support/XmasVideos/"
+internal class IosMovieCache(
+    private val directory: String = NSHomeDirectory() + "/Library/Application Support/XmasVideos/",
+    private val defaults: NSUserDefaults = NSUserDefaults.standardUserDefaults,
+) : MovieCache {
     override suspend fun find(key: String): String? {
-        val path = NSUserDefaults.standardUserDefaults.stringForKey("xmas.video.$key") ?: return null
-        if (!path.startsWith(directory)) throw ContentException(FailureReason.MOVIE_STORAGE)
-        return path.takeIf { NSFileManager.defaultManager.fileExistsAtPath(it) }
+        val defaultsKey = "xmas.video.$key"
+        val stored = defaults.stringForKey(defaultsKey) ?: return null
+        val filename = iosMovieCacheFilename(stored)
+        val path = directory + filename
+        if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return null
+        if (stored != filename) defaults.setObject(filename, forKey = defaultsKey)
+        return path
     }
     override suspend fun store(key: String, bytes: ByteArray): String {
         if (bytes.size > nl.entreco.xmas.core.VIDEO_LIMIT || !nl.entreco.xmas.core.isMp4(bytes)) throw ContentException(FailureReason.INVALID_VIDEO)
         val manager = NSFileManager.defaultManager
         if (!manager.fileExistsAtPath(directory) && !manager.createDirectoryAtPath(directory, true, null, null)) throw ContentException(FailureReason.MOVIE_STORAGE)
-        val path = directory + NSUUID().UUIDString + ".mp4"
+        val filename = NSUUID().UUIDString + ".mp4"
+        val path = directory + filename
         val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
         if (!data.writeToFile(path, true)) throw ContentException(FailureReason.MOVIE_STORAGE)
-        NSUserDefaults.standardUserDefaults.setObject(path, forKey = "xmas.video.$key")
+        defaults.setObject(filename, forKey = "xmas.video.$key")
         return path
     }
 }

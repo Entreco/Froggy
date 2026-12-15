@@ -35,7 +35,7 @@ internal fun GlassPanel(lower: ImageBitmap, upper: ImageBitmap, fraction: Float,
                 }
             }
         }
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xAA283A4A), Color(0xC0101925)))))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xBC102A4E), Color(0xD5091429)))))
         Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0x20FFFFFF), Color.Transparent))))
         Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x22FFFFFF))), shape))
         Box(Modifier.fillMaxWidth().padding(8.dp)) { content() }

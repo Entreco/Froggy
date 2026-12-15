@@ -15,14 +15,20 @@ image generation. Do not publish the bundled personal images without permission.
 The bundled quiz has eight questions and eight transformation frames. Images
 scale to the full screen width, removing side bars; portrait images are cropped
 vertically on widescreen displays. There is no screen-wide dimming. Compact
-controls stay within a scrollable **left rail occupying 15% of the available
+controls stay within a scrollable **left rail occupying 26% of the available
 width**, leaving the center of the portrait (eyes and mouth) unobstructed. The
 glass-style panel uses blurred imagery, translucent
 tint, and highlights. Web uses backdrop blur with a translucent fallback; native
 blur depends on platform support (Android 12+). This is a cross-platform
 glass-inspired effect, not Apple's Liquid Glass API.
+During answer feedback, a 6 dp native / 6 CSS pixel web frame indicates correct
+or incorrect answers; a blue glass-style result card and the selected answer
+show the outcome in the rail, with written feedback as well as color. Custom
+images should keep faces outside the left rail and the outer feedback frame.
 
 **Alleen beeld** hides the quiz UI; **Toon quiz** restores the same progress.
+The fullscreen, image-only/quiz, and content controls use icons with accessible
+labels; browser users can also hover to see their names.
 Wrong answers advance progress, and correct answers retain it. Transitions settle
 on complete frames rather than leaving blended images on screen. Eight questions
 span seven image transitions, so one intermediate frame is held for an extra
@@ -131,7 +137,7 @@ Native UI tests render poem/question/feedback/results at TV, tablet, and desktop
 sizes and save smoke-test screenshots in `shared/build/native-ui-tests`. Browser
 screenshots are in `build/browser-tests`; these are not automatically approved
 golden-image baselines. Review final layouts with your actual photographs.
-The 15% rail remains narrow on tablets too; text and buttons wrap vertically
+The 26% rail remains narrow on tablets too; text and buttons wrap vertically
 and focused items scroll into view instead of expanding over the portrait.
 
 ## Package and publish

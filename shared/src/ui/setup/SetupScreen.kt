@@ -28,7 +28,7 @@ internal fun SetupScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.app_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (onFullscreen != null) ActionButton(stringResource(Res.string.fullscreen), onFullscreen)
+                if (onFullscreen != null) UtilityIconButton(stringResource(Res.string.fullscreen), UtilityIcon.Fullscreen, onFullscreen)
             }
             Notices(state.notice, state.error, noticeHeight)
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
