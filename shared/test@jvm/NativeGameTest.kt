@@ -21,6 +21,15 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import nl.entreco.xmas.core.*
+import nl.entreco.xmas.data.sampleSnapshot
+import nl.entreco.xmas.presentation.AppUiState
+import nl.entreco.xmas.presentation.QuizActions
+import nl.entreco.xmas.presentation.quizPresentation
+import nl.entreco.xmas.ui.components.GlassPanel
+import nl.entreco.xmas.ui.quiz.Background
+import nl.entreco.xmas.ui.quiz.QuizScreen
+import nl.entreco.xmas.ui.quiz.quizRail
+import nl.entreco.xmas.ui.theme.AppTheme
 import org.jetbrains.skia.Image
 import java.nio.file.Files
 import java.nio.file.Path

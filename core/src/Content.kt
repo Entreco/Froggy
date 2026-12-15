@@ -66,23 +66,3 @@ fun resolveUrl(base: String, reference: String): String {
     return validateUrl(builder.buildString())
 }
 
-fun QuizContent.validated(baseUrl: String): QuizContent {
-    checkContent(schemaVersion == 1, FailureReason.UNSUPPORTED_VERSION)
-    checkContent(contentId.isNotBlank() && revision.isNotBlank(), FailureReason.MISSING_CONTENT_IDENTITY)
-    checkContent(title.isNotBlank(), FailureReason.MISSING_TITLE)
-    checkContent(questions.isNotEmpty() && questions.size <= 100, FailureReason.QUESTION_COUNT)
-    checkContent(questions.map { it.id }.distinct().size == questions.size, FailureReason.DUPLICATE_QUESTION_ID)
-    questions.forEach { question ->
-        checkContent(question.id.isNotBlank() && question.text.isNotBlank(), FailureReason.INVALID_QUESTION)
-        checkContent(question.answers.size in 2..8, FailureReason.ANSWER_COUNT)
-        checkContent(question.answers.all { it.id.isNotBlank() && it.text.isNotBlank() }, FailureReason.INVALID_ANSWER)
-        checkContent(question.answers.map { it.id }.distinct().size == question.answers.size, FailureReason.DUPLICATE_ANSWER_ID)
-        checkContent(question.answers.count { it.id == question.correctAnswerId } == 1, FailureReason.INVALID_CORRECT_ANSWER)
-    }
-    checkContent(backgrounds.stages.size in 2..12, FailureReason.BACKGROUND_COUNT)
-    return copy(
-        poemUrl = resolveUrl(baseUrl, poemUrl),
-        backgrounds = Backgrounds(backgrounds.stages.map { resolveUrl(baseUrl, it) }),
-        finaleVideoUrl = finaleVideoUrl?.let { resolveUrl(baseUrl, it) },
-    )
-}

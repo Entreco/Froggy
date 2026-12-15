@@ -1,4 +1,4 @@
-package nl.entreco.xmas
+package nl.entreco.xmas.playback
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import nl.entreco.xmas.FinalePlayer
+import kotlin.time.Duration.Companion.milliseconds
 
 @Serializable
 internal data class PlaybackState(
@@ -18,7 +20,7 @@ internal data class PlaybackState(
 
 internal class FinaleController(
     private val scope: CoroutineScope,
-    private val tick: suspend () -> Unit = { delay(200) },
+    private val tick: suspend () -> Unit = { delay(200.milliseconds) },
     private val onCompleted: () -> Unit,
 ) {
     private val mutable = MutableStateFlow(PlaybackState())
@@ -41,7 +43,8 @@ internal class FinaleController(
                 tick()
                 val active = player ?: continue
                 if (mutable.value.visible) {
-                    mutable.value = mutable.value.copy(positionMs = active.positionMs, playing = active.playing)
+                    mutable.value =
+                        mutable.value.copy(positionMs = active.positionMs, playing = active.playing)
                     if (active.ended) {
                         hide()
                         onCompleted()
@@ -70,7 +73,11 @@ internal class FinaleController(
 
     fun hide() {
         player?.pause()
-        mutable.value = mutable.value.copy(visible = false, playing = false, positionMs = player?.positionMs ?: 0)
+        mutable.value = mutable.value.copy(
+            visible = false,
+            playing = false,
+            positionMs = player?.positionMs ?: 0
+        )
     }
 
     private fun synchronize() {

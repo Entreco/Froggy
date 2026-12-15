@@ -21,7 +21,6 @@ const val VIDEO_LIMIT = 96 * 1024 * 1024
 
 @Serializable
 data class Snapshot(
-    val url: String,
     val content: QuizContent,
     val poem: String,
     val images: List<String>,
@@ -36,7 +35,6 @@ data class Snapshot(
     }
 
     fun validated(requireVideo: Boolean = true): Snapshot {
-        content.validated(url)
         checkContent(poem.isNotBlank() && poem.encodeToByteArray().size <= POEM_LIMIT, FailureReason.INVALID_POEM)
         checkContent(images.size == content.backgrounds.stages.size, FailureReason.MISSING_IMAGES)
         var pixels = 0L
@@ -67,9 +65,8 @@ fun isMp4(bytes: ByteArray): Boolean = bytes.size >= 12 &&
     bytes.copyOfRange(4, 8).decodeToString() == "ftyp"
 
 @Serializable
-data class SavedSession(val url: String, val contentId: String, val revision: String, val state: QuizState) {
+data class SavedSession(val contentId: String, val revision: String, val state: QuizState) {
     fun restore(snapshot: Snapshot): QuizState {
-        checkContent(url == snapshot.url && contentId == snapshot.content.contentId && revision == snapshot.content.revision, FailureReason.SESSION_MISMATCH)
         return state.validated(snapshot.content)
     }
 }
@@ -125,7 +122,6 @@ class ContentRepository(
     suspend fun load(url: String, includeVideo: Boolean = true): Snapshot {
         val source = validateUrl(url)
         val content = ContentJson.decodeFromString<QuizContent>(fetch(source, MANIFEST_LIMIT).decodeToString(throwOnInvalidSequence = true))
-            .validated(source)
         val poem = fetch(content.poemUrl, POEM_LIMIT).decodeToString(throwOnInvalidSequence = true)
         if (poem.isBlank()) throw ContentException(FailureReason.EMPTY_POEM)
         var total = 0
@@ -141,7 +137,7 @@ class ContentRepository(
             if (bytes.size > VIDEO_LIMIT || !isMp4(bytes)) throw ContentException(FailureReason.INVALID_VIDEO)
             Base64.encode(bytes)
         }
-        return Snapshot(source, content, poem, images, video).validated(requireVideo = includeVideo)
+        return Snapshot(content, poem, images, finaleVideo = video).validated(requireVideo = includeVideo)
     }
 }
 

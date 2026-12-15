@@ -2,6 +2,9 @@ package nl.entreco.xmas
 
 import androidx.compose.runtime.Composable
 import nl.entreco.xmas.core.*
+import nl.entreco.xmas.presentation.QuizActions
+import nl.entreco.xmas.presentation.quizPresentation
+import nl.entreco.xmas.ui.quiz.QuizPanel
 
 @Composable
 internal fun QuizPanelHarness(

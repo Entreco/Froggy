@@ -10,6 +10,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.*
 import nl.entreco.xmas.core.*
+import nl.entreco.xmas.data.ContentLoader
+import nl.entreco.xmas.data.SessionRepository
+import nl.entreco.xmas.navigation.AppDestination
+import nl.entreco.xmas.navigation.destination
+import nl.entreco.xmas.playback.FinaleController
+import nl.entreco.xmas.playback.PlaybackState
+import nl.entreco.xmas.presentation.AppRestoration
+import nl.entreco.xmas.presentation.AppViewModel
+import nl.entreco.xmas.presentation.Confirmation
 import kotlin.test.*
 
 internal class MemoryStore : ContentStore {
@@ -92,6 +101,18 @@ private class Fixture(video: Boolean = true) {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppLogicTest {
+    @Test
+    fun `restoration preserves legacy serialized format`() {
+        val json = """{"url":"https://example.org/manifest.json","identity":"revision","reducedMotion":true,"imageOnly":true,"confirmation":"Leave","playback":{"visible":true,"positionMs":4200,"playWhenReady":false}}"""
+        val expected = AppRestoration(
+            url = "https://example.org/manifest.json", identity = "revision", reducedMotion = true,
+            imageOnly = true, confirmation = Confirmation.Leave,
+            playback = PlaybackState(visible = true, positionMs = 4200, playWhenReady = false),
+        )
+        assertEquals(expected, ContentJson.decodeFromString<AppRestoration>(json))
+        assertEquals(json, ContentJson.encodeToString(expected))
+    }
+
     @Test
     fun `loading waits for player readiness and ignores duplicate load requests`() = runTest {
         val fixture = Fixture()

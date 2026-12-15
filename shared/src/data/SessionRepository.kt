@@ -1,4 +1,4 @@
-package nl.entreco.xmas
+package nl.entreco.xmas.data
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -33,4 +33,4 @@ internal class SessionRepository(
     }
 }
 
-internal fun Snapshot.identity(): String = "$url|${content.contentId}|${content.revision}"
+internal fun Snapshot.identity(): String = "${content.contentId}|${content.revision}"

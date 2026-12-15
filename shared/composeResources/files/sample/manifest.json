@@ -19,15 +19,16 @@
   },
   "questions": [
     {
-      "id": "kerst",
-      "text": "In welke maand vieren we Kerst?",
+      "id": "bitcoin",
+      "text": "Hoeveel is 1₿ (bitcoin) ongeveer waard?",
       "answers": [
-        { "id": "a", "text": "December" },
-        { "id": "b", "text": "Juni" },
-        { "id": "c", "text": "September" }
+        { "id": "a", "text": "50 EUR" },
+        { "id": "b", "text": "500 EUR" },
+        { "id": "c", "text": "5000 EUR" },
+        { "id": "d", "text": "50000 EUR" }
       ],
-      "correctAnswerId": "a",
-      "explanation": "Kerst vieren we op 25 en 26 december."
+      "correctAnswerId": "d",
+      "explanation": "Dus nooit zomaar betalen!"
     },
     {
       "id": "sint",

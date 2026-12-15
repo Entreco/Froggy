@@ -1,4 +1,4 @@
-package nl.entreco.xmas
+package nl.entreco.xmas.presentation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

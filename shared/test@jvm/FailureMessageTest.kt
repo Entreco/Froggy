@@ -2,6 +2,7 @@ package nl.entreco.xmas
 
 import kotlinx.coroutines.runBlocking
 import nl.entreco.xmas.core.FailureReason
+import nl.entreco.xmas.presentation.failureResource
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertNotEquals

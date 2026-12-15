@@ -1,4 +1,4 @@
-package nl.entreco.xmas
+package nl.entreco.xmas.ui.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border

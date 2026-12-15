@@ -9,6 +9,7 @@ import kotlinx.cinterop.*
 import kotlinx.coroutines.*
 import nl.entreco.xmas.core.ContentException
 import nl.entreco.xmas.core.FailureReason
+import nl.entreco.xmas.data.iosMovieCacheFilename
 import platform.AVFoundation.*
 import platform.AVKit.AVPlayerViewController
 import platform.CoreMedia.*

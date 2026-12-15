@@ -1,4 +1,4 @@
-package nl.entreco.xmas
+package nl.entreco.xmas.data
 
 import nl.entreco.xmas.core.ContentException
 import nl.entreco.xmas.core.FailureReason

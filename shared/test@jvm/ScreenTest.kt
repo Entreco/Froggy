@@ -9,6 +9,15 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import nl.entreco.xmas.core.*
+import nl.entreco.xmas.data.ContentLoader
+import nl.entreco.xmas.data.SessionRepository
+import nl.entreco.xmas.navigation.AppNavigation
+import nl.entreco.xmas.playback.PlaybackState
+import nl.entreco.xmas.presentation.AppUiState
+import nl.entreco.xmas.presentation.AppViewModel
+import nl.entreco.xmas.ui.components.remoteNavigation
+import nl.entreco.xmas.ui.finale.FinaleScreen
+import nl.entreco.xmas.ui.theme.AppTheme
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
